@@ -151,3 +151,7 @@ None. There were no existing tests.
 - `git init` and `.gitignore` landed in the plan commit `c5c96d0` on `main`, not in cycle 1.
 - Cycle 1 (`Add project scaffold and fake display`): `AGENTS.md` also has a "Known issue: no shell
   heredocs" section, added at the user's request.
+- Cycle 14 (`Add main loop and button controls`, `4c502b1`): no separate device clock was written.
+  `main()` passes MicroPython's `time` module to `run()`, which uses only `ticks_ms`, `ticks_diff`
+  and `sleep_ms`.
+- `christmas.py` is 550 lines at `4c502b1`, against the aim of roughly 350.
