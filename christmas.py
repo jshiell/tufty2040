@@ -376,6 +376,13 @@ class Snow:
     def positions(self):
         return [(flake[0] // SUB, flake[1] // SUB, flake[4]) for flake in self.flakes]
 
+    def draw(self, display, pens):
+        for near, name in ((False, "snow_shade"), (True, "white")):
+            pen(display, pens, name)
+            for flake in self.flakes:
+                if flake[4] == near:
+                    block(display, flake[0] // SUB, flake[1] // SUB)
+
 
 class Flight:
     """Decides when Santa is in the sky, where, and heading which way."""
@@ -443,3 +450,37 @@ class Santa:
             bob = BOB[(frame // 8 + index + 1) % len(BOB)]
             left = left_of(offset, len(REINDEER[0]))
             draw_sprite(display, pens, runs, left, TEAM_Y + REINDEER_DROP + bob)
+
+
+class Scene:
+    """The still landscape plus everything that moves over it."""
+
+    def __init__(self, display, framebuffer, pens, random):
+        self.display = display
+        self.framebuffer = framebuffer
+        self.pens = pens
+        # The snapshot is the biggest allocation, so it is made before anything else.
+        draw_landscape(display, pens)
+        self.background = bytearray(framebuffer)
+        self.santa = Santa()
+        self.snow = Snow(random)
+        self.flight = Flight(random, TEAM_WIDTH)
+        self.frame = 0
+
+    def update(self):
+        self.frame += 1
+        self.snow.update()
+        self.flight.update()
+
+    def restore(self):
+        self.framebuffer[:] = self.background
+
+    def draw(self):
+        display, pens = self.display, self.pens
+        self.restore()
+        draw_stars(display, pens, self.frame)
+        draw_smoke(display, pens, self.frame)
+        draw_tree_lights(display, pens, self.frame)
+        if self.flight.flying:
+            self.santa.draw(display, pens, self.flight.x, self.flight.direction, self.frame)
+        self.snow.draw(display, pens)

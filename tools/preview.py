@@ -1,6 +1,7 @@
-"""Render the scene on the desktop to a PNG: uv run python -m tools.preview [file.png]"""
+"""Render the scene on the desktop to a PNG: uv run python -m tools.preview [file.png] [--frame N]"""
 
 import argparse
+import random
 import struct
 import zlib
 from pathlib import Path
@@ -9,9 +10,14 @@ import christmas
 from tests.fake_display import HEIGHT, WIDTH, FakeDisplay
 
 
-def render():
+def render(frame):
+    """Run the scene for that many frames, the same way every time, and draw the last."""
     display = FakeDisplay()
-    christmas.draw_landscape(display, christmas.make_pens(display))
+    pens = christmas.make_pens(display)
+    scene = christmas.Scene(display, memoryview(display), pens, random.Random(1))
+    for _ in range(frame):
+        scene.update()
+    scene.draw()
     return display
 
 
@@ -37,8 +43,9 @@ def _chunk(kind, body):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", nargs="?", default="preview.png", type=Path)
+    parser.add_argument("--frame", default=0, type=int, help="20 frames to the second")
     args = parser.parse_args(argv)
-    args.target.write_bytes(png_bytes(render()))
+    args.target.write_bytes(png_bytes(render(args.frame)))
 
 
 if __name__ == "__main__":

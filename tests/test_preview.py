@@ -33,3 +33,16 @@ def test_preview_writes_a_320x240_png(tmp_path):
     width, height, rows = read_png(target)
     assert (width, height) == (320, 240)
     assert tuple(rows[0][:3]) == (10, 16, 44)  # sky_top in the top left corner
+
+
+def test_preview_includes_santa_when_in_flight(tmp_path):
+    skin = bytes((240, 184, 148))  # only Santa and the reindeer use this colour
+
+    def colours(frame):
+        target = tmp_path / f"{frame}.png"
+        preview.main([str(target), "--frame", str(frame)])
+        _, _, rows = read_png(target)
+        return {row[i : i + 3] for row in rows for i in range(0, len(row), 3)}
+
+    assert skin not in colours(0)
+    assert skin in colours(160)
