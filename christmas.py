@@ -26,6 +26,11 @@ TWINKLE = ("white", "white", "snow_shade", "sparkle", "white", None)
 TREE_X = 104
 # (top y, bottom y, half width) of each tier of the main tree.
 TREE_TIERS = ((48, 64, 9), (57, 78, 13), (69, 90, 17), (81, 101, 21))
+LIGHTS = (
+    (103, 55), (100, 61), (107, 62), (103, 68), (97, 73), (110, 71), (104, 77), (98, 83),
+    (112, 85), (92, 85), (106, 92), (96, 95), (115, 96), (103, 98), (89, 98), (119, 98),
+)
+LIGHT_COLOURS = ("red", "gold", "blue", "white")
 
 # Sixteen colours at most: the display runs in 4-bit palette mode.
 PALETTE = (
@@ -192,6 +197,26 @@ def draw_main_tree(display, pens):
         pen(display, pens, "white")
         block(display, TREE_X - widest, bottom - 1, 3)
         block(display, TREE_X + widest - 2, bottom - 1, 3)
+
+
+def draw_tree_lights(display, pens, frame):
+    step = frame // 10
+    for index, (x, y) in enumerate(LIGHTS):
+        pen(display, pens, LIGHT_COLOURS[(step + index) % len(LIGHT_COLOURS)])
+        block(display, x, y, 2, 2)
+    draw_top_star(display, pens, frame)
+
+
+def draw_top_star(display, pens, frame):
+    bright = frame // 6 % 2
+    top = TREE_TIERS[0][0]
+    pen(display, pens, "gold")
+    block(display, TREE_X - 2, top, 5)
+    block(display, TREE_X, top - 2, 1, 5)
+    block(display, TREE_X - 1, top - 1, 3, 3)
+    if bright:
+        pen(display, pens, "white")
+        block(display, TREE_X, top)
 
 
 def draw_landscape(display, pens):
