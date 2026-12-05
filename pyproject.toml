@@ -1,0 +1,13 @@
+[project]
+name = "tufty-christmas"
+version = "0.1.0"
+description = "Looping pixel-art Christmas scene for the Pimoroni Tufty 2040"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

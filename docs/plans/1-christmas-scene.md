@@ -147,3 +147,7 @@ Verify gate, recorded in `AGENTS.md` in cycle 1: `uv run pytest`.
 None. There were no existing tests.
 
 ## Deviations
+
+- `git init` and `.gitignore` landed in the plan commit `c5c96d0` on `main`, not in cycle 1.
+- Cycle 1 (`Add project scaffold and fake display`): `AGENTS.md` also has a "Known issue: no shell
+  heredocs" section, added at the user's request.
