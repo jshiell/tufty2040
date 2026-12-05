@@ -1,4 +1,9 @@
-"""Looping pixel-art Christmas scene for the Pimoroni Tufty 2040."""
+"""Looping pixel-art Christmas scene for the Pimoroni Tufty 2040.
+
+A summons Santa; Up and Down change the backlight.
+"""
+
+import sys
 
 SCALE = 2
 WIDTH = 160
@@ -45,6 +50,11 @@ FPS = 1000 // FRAME_MS
 FIRST_FLIGHT = 3 * FPS
 SHORTEST_GAP = 12 * FPS
 LONGEST_GAP = 30 * FPS
+# Backlight levels are whole tenths, so repeated steps cannot drift out of range.
+DIMMEST = 3
+BRIGHTEST = 10
+REPORT_EVERY = 100
+BUTTON_PINS = {"a": 7, "up": 22, "down": 6}
 LIGHTS = (
     (103, 55), (100, 61), (107, 62), (103, 68), (97, 73), (110, 71), (104, 77), (98, 83),
     (112, 85), (92, 85), (106, 92), (96, 95), (115, 96), (103, 98), (89, 98), (119, 98),
@@ -484,3 +494,57 @@ class Scene:
         if self.flight.flying:
             self.santa.draw(display, pens, self.flight.x, self.flight.direction, self.frame)
         self.snow.draw(display, pens)
+
+
+def run(scene, display, buttons, clock, frames=None, report=print):
+    """Animate the scene, for ever unless a number of frames is given.
+
+    clock provides MicroPython's ticks_ms, ticks_diff and sleep_ms.
+    """
+    level = BRIGHTEST
+    display.set_backlight(level / 10)
+    count = spent = 0
+    while frames is None or count < frames:
+        start = clock.ticks_ms()
+        if buttons["a"].read():
+            scene.flight.summon()
+        step = buttons["up"].read() - buttons["down"].read()
+        wanted = min(max(level + step, DIMMEST), BRIGHTEST)
+        if wanted != level:
+            level = wanted
+            display.set_backlight(level / 10)
+        scene.update()
+        scene.draw()
+        display.update()
+        elapsed = clock.ticks_diff(clock.ticks_ms(), start)
+        count += 1
+        spent += elapsed
+        if count % REPORT_EVERY == 0:
+            report("average frame time: %.1f ms" % (spent / REPORT_EVERY))
+            spent = 0
+        if elapsed < FRAME_MS:
+            clock.sleep_ms(FRAME_MS - elapsed)
+
+
+def main():
+    import gc
+    import random
+    import time
+
+    from picographics import DISPLAY_TUFTY_2040, PEN_P4, PicoGraphics
+    from pimoroni import Button
+
+    gc.collect()
+    try:
+        display = PicoGraphics(display=DISPLAY_TUFTY_2040, pen_type=PEN_P4)
+        scene = Scene(display, memoryview(display), make_pens(display), random)
+    except MemoryError:
+        print("Not enough memory to start the Christmas scene. Reset the board and try again.")
+        return
+    buttons = {name: Button(pin, invert=False) for name, pin in BUTTON_PINS.items()}
+    run(scene, display, buttons, time)
+
+
+# True on the board, both under mpremote and when the boot menu imports this file.
+if sys.platform == "rp2":
+    main()
