@@ -26,6 +26,12 @@ TWINKLE = ("white", "white", "snow_shade", "sparkle", "white", None)
 TREE_X = 104
 # (top y, bottom y, half width) of each tier of the main tree.
 TREE_TIERS = ((48, 64, 9), (57, 78, 13), (69, 90, 17), (81, 101, 21))
+CHIMNEY_X = 40
+CHIMNEY_TOP = 68
+SMOKE_PERIOD = 80
+SMOKE_PUFFS = 4
+SMOKE_RISE = 17
+WINDOWS = ((19, 86), (36, 86))
 LIGHTS = (
     (103, 55), (100, 61), (107, 62), (103, 68), (97, 73), (110, 71), (104, 77), (98, 83),
     (112, 85), (92, 85), (106, 92), (96, 95), (115, 96), (103, 98), (89, 98), (119, 98),
@@ -219,6 +225,64 @@ def draw_top_star(display, pens, frame):
         block(display, TREE_X, top)
 
 
+def draw_cabin(display, pens):
+    # Log walls.
+    pen(display, pens, "brown")
+    block(display, 15, 82, 32, 19)
+    pen(display, pens, "brown_dark")
+    for y in range(85, 101, 4):
+        block(display, 15, y, 32)
+    # Snow-covered roof, then the chimney that pokes through it.
+    for row in range(13):
+        half = 3 + row * 16 // 12
+        pen(display, pens, "white")
+        block(display, 31 - half, 70 + row, 2 * half)
+        pen(display, pens, "snow_shade")
+        block(display, 31, 70 + row, half)
+    pen(display, pens, "brown_dark")
+    block(display, 11, 83, 40)
+    pen(display, pens, "red")
+    block(display, CHIMNEY_X - 2, CHIMNEY_TOP, 5, 9)
+    pen(display, pens, "white")
+    block(display, CHIMNEY_X - 3, CHIMNEY_TOP, 7, 2)
+    for x, y in WINDOWS:
+        pen(display, pens, "brown_dark")
+        block(display, x - 1, y - 1, 9, 9)
+        pen(display, pens, "gold")
+        block(display, x, y, 7, 7)
+        pen(display, pens, "brown_dark")
+        block(display, x + 3, y, 1, 7)
+        block(display, x, y + 3, 7)
+    # Door.
+    pen(display, pens, "red")
+    block(display, 28, 88, 6, 13)
+    pen(display, pens, "gold")
+    block(display, 32, 94)
+    # Snow banked against the walls.
+    pen(display, pens, "white")
+    block(display, 12, 100, 15, 2)
+    block(display, 35, 100, 15, 2)
+
+
+def smoke_puffs(frame):
+    """(x, y, size, age) of each puff drifting up from the chimney."""
+    puffs = []
+    for index in range(SMOKE_PUFFS):
+        age = (frame + index * SMOKE_PERIOD // SMOKE_PUFFS) % SMOKE_PERIOD
+        y = CHIMNEY_TOP - 3 - age * SMOKE_RISE // SMOKE_PERIOD
+        x = CHIMNEY_X - 1 + age // 9 + age // 7 % 2
+        size = 2 + age * 3 // SMOKE_PERIOD
+        puffs.append((x, y, size, age))
+    return puffs
+
+
+def draw_smoke(display, pens, frame):
+    for x, y, size, age in smoke_puffs(frame):
+        pen(display, pens, "grey" if age < SMOKE_PERIOD // 2 else "hill")
+        block(display, x + 1, y, size - 1, size)
+        block(display, x, y + 1, size + 1, size - 2)
+
+
 def draw_landscape(display, pens):
     """Draw everything that never moves."""
     draw_sky(display, pens)
@@ -228,4 +292,5 @@ def draw_landscape(display, pens):
     draw_ground(display, pens)
     for pine in PINES:
         draw_pine(display, pens, *pine)
+    draw_cabin(display, pens)
     draw_main_tree(display, pens)
