@@ -22,3 +22,27 @@ def test_palette_creates_every_named_colour_in_order():
     assert len(set(names)) == len(names) <= 16
     assert [pens[name] for name in names] == list(range(len(names)))
     assert display.palette == [rgb for _, rgb in christmas.PALETTE]
+
+
+def test_sprite_runs_merge_adjacent_pixels_and_skip_transparent():
+    sprite = ("rr.g", "....", ".www")
+
+    runs = christmas.sprite_runs(sprite)
+
+    assert runs == ((0, 0, 2, "r"), (3, 0, 1, "g"), (1, 2, 3, "w"))
+
+
+def test_mirrored_sprite_is_flipped():
+    runs = christmas.sprite_runs(("rr.g",), mirrored=True)
+
+    assert runs == ((0, 0, 1, "g"), (2, 0, 2, "r"))
+
+
+def test_sprite_partly_off_screen_draws_visible_part():
+    display = FakeDisplay()
+    pens = christmas.make_pens(display)
+
+    christmas.draw_sprite(display, pens, christmas.sprite_runs(("rg",)), -1, 0)
+
+    assert [display.pixel(0, 0), display.pixel(1, 1)] == [pens["pine_light"]] * 2
+    assert sum(display.written) == 4

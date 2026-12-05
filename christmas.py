@@ -23,10 +23,49 @@ PALETTE = (
 )
 
 
+# Characters used in sprite art, mapped to palette names.
+KEYS = {
+    "k": "black",
+    "h": "hill",
+    "w": "white",
+    "s": "snow_shade",
+    "G": "pine_dark",
+    "g": "pine_light",
+    "b": "brown",
+    "B": "brown_dark",
+    "r": "red",
+    "y": "gold",
+    "c": "blue",
+    "e": "grey",
+    "f": "skin",
+}
+
+
 def make_pens(display):
     return {name: display.create_pen(*rgb) for name, rgb in PALETTE}
 
 
-def block(display, x, y):
-    """Draw one logical pixel of the 160x120 grid in the current pen."""
-    display.rectangle(x * SCALE, y * SCALE, SCALE, SCALE)
+def block(display, x, y, width=1, height=1):
+    """Draw logical pixels of the 160x120 grid in the current pen."""
+    display.rectangle(x * SCALE, y * SCALE, width * SCALE, height * SCALE)
+
+
+def sprite_runs(sprite, mirrored=False):
+    """Turn rows of colour keys into (x, y, length, key) runs; "." is transparent."""
+    runs = []
+    for y, row in enumerate(sprite):
+        if mirrored:
+            row = "".join(reversed(row))
+        start = 0
+        for x in range(1, len(row) + 1):
+            if x == len(row) or row[x] != row[start]:
+                if row[start] != ".":
+                    runs.append((start, y, x - start, row[start]))
+                start = x
+    return tuple(runs)
+
+
+def draw_sprite(display, pens, runs, x, y):
+    for run_x, run_y, length, key in runs:
+        display.set_pen(pens[KEYS[key]])
+        block(display, x + run_x, y + run_y, length)
