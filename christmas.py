@@ -39,6 +39,12 @@ SUB = 16
 FAR_FALL = (4, 6)
 NEAR_FALL = (10, 14)
 DRIFT = 3
+FRAME_MS = 50
+FPS = 1000 // FRAME_MS
+# Santa's timetable, in frames.
+FIRST_FLIGHT = 3 * FPS
+SHORTEST_GAP = 12 * FPS
+LONGEST_GAP = 30 * FPS
 LIGHTS = (
     (103, 55), (100, 61), (107, 62), (103, 68), (97, 73), (110, 71), (104, 77), (98, 83),
     (112, 85), (92, 85), (106, 92), (96, 95), (115, 96), (103, 98), (89, 98), (119, 98),
@@ -329,3 +335,35 @@ class Snow:
 
     def positions(self):
         return [(flake[0] // SUB, flake[1] // SUB, flake[4]) for flake in self.flakes]
+
+
+class Flight:
+    """Decides when Santa is in the sky, where, and heading which way."""
+
+    def __init__(self, random, team_width):
+        self.random = random
+        self.team_width = team_width
+        self.flying = False
+        self.direction = 1
+        self.x = -team_width
+        self.wait = FIRST_FLIGHT
+
+    def summon(self):
+        if not self.flying:
+            self.flying = True
+            self.x = -self.team_width if self.direction > 0 else WIDTH
+
+    def update(self):
+        if self.flying:
+            self.x += self.direction
+            if not -self.team_width < self.x < WIDTH:
+                self._land()
+        else:
+            self.wait -= 1
+            if self.wait <= 0:
+                self.summon()
+
+    def _land(self):
+        self.flying = False
+        self.direction = -self.direction
+        self.wait = self.random.randint(SHORTEST_GAP, LONGEST_GAP)
