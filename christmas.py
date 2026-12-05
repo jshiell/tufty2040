@@ -11,6 +11,18 @@ HILLS = ((22, 66, 62), (132, 72, 70), (74, 80, 48))
 HILL_BASE = 100
 # (centre x, base y, height) of each background pine.
 PINES = ((6, 93, 20), (56, 89, 15), (68, 93, 22), (139, 95, 24), (153, 99, 17))
+MOON_CENTRE = (141, 16)
+MOON_RADIUS = 9
+CRATERS = ((137, 13, 3), (143, 19, 4), (144, 11, 2), (136, 20, 2))
+# (x, y, phase) of each twinkling star.
+STARS = (
+    (4, 8, 0), (12, 33, 17), (19, 17, 31), (27, 5, 8), (33, 41, 26), (40, 23, 40),
+    (47, 11, 3), (54, 35, 45), (61, 4, 22), (66, 19, 12), (73, 43, 35), (80, 9, 29),
+    (86, 28, 6), (93, 15, 43), (99, 38, 19), (107, 6, 38), (113, 22, 1), (119, 45, 24),
+    (125, 12, 14), (129, 33, 33), (147, 36, 10), (156, 29, 47), (156, 3, 20), (9, 45, 42),
+)
+# What a star shows in each step of its twinkle; None leaves the sky bare.
+TWINKLE = ("white", "white", "snow_shade", "sparkle", "white", None)
 TREE_X = 104
 # (top y, bottom y, half width) of each tier of the main tree.
 TREE_TIERS = ((48, 64, 9), (57, 78, 13), (69, 90, 17), (81, 101, 21))
@@ -101,6 +113,31 @@ def draw_sky(display, pens):
             block(display, x + 1, edge)
 
 
+def draw_moon(display, pens):
+    centre_x, centre_y = MOON_CENTRE
+    pen(display, pens, "white")
+    for dy in range(-MOON_RADIUS, MOON_RADIUS + 1):
+        half = 0
+        while (half + 1) ** 2 + dy * dy <= MOON_RADIUS * (MOON_RADIUS + 1):
+            half += 1
+        block(display, centre_x - half, centre_y + dy, 2 * half + 1)
+    pen(display, pens, "snow_shade")
+    for x, y, size in CRATERS:
+        block(display, x, y, size, size - 1)
+
+
+def draw_stars(display, pens, frame):
+    for x, y, phase in STARS:
+        look = TWINKLE[(frame + phase) // 8 % len(TWINKLE)]
+        if look == "sparkle":
+            pen(display, pens, "gold")
+            block(display, x - 1, y, 3)
+            block(display, x, y - 1, 1, 3)
+        elif look:
+            pen(display, pens, look)
+            block(display, x, y)
+
+
 def draw_hill(display, pens, centre, summit, half_width):
     for x in range(max(centre - half_width, 0), min(centre + half_width, WIDTH)):
         top = summit + (HILL_BASE - summit) * (x - centre) ** 2 // half_width**2
@@ -160,6 +197,7 @@ def draw_main_tree(display, pens):
 def draw_landscape(display, pens):
     """Draw everything that never moves."""
     draw_sky(display, pens)
+    draw_moon(display, pens)
     for hill in HILLS:
         draw_hill(display, pens, *hill)
     draw_ground(display, pens)
