@@ -51,6 +51,46 @@ LIGHTS = (
 )
 LIGHT_COLOURS = ("red", "gold", "blue", "white")
 
+# Sprites face right.
+SLEIGH = (
+    "........................",
+    "...........ww...........",
+    "..........wrr...........",
+    ".........rrrrr..........",
+    ".........wwwww..........",
+    "....bb...ffkf...........",
+    "...bbbb..wwwww..........",
+    "..bbBbbbrrwwwr..........",
+    "yy.bbbbrrrrwrrff....yy..",
+    "yrrrrrrrrrrrrrrrrrrrry..",
+    ".yrrrrrrrrrrrrrrrrrry...",
+    "..yyyyyyyyyyyyyyyyyy....",
+    "....y..........y........",
+    "..yyyyyyyyyyyyyyyyyyyyy.",
+)
+REINDEER = (
+    "..........f.f.",
+    "..........fff.",
+    "...........f..",
+    "..........bbb.",
+    "..........bkbb",
+    "w........bbb..",
+    ".bbbbbbbbbb...",
+    "..bbbbbbbbb...",
+    "..bbbbbbbbb...",
+)
+# The nose, as (row, text) replacing the plain head row of the leader.
+LEADER_NOSE = (4, "..........bkrr")
+LEGS = (
+    ("..b.b...b.b...", ".b...b.b...b.."),
+    ("...bb....bb...", "...bb....bb..."),
+)
+REINDEER_AT = (27, 41, 55, 69)
+REINDEER_DROP = 3
+TEAM_WIDTH = REINDEER_AT[-1] + len(REINDEER[0])
+TEAM_Y = 20
+BOB = (0, 1, 2, 1)
+
 # Sixteen colours at most: the display runs in 4-bit palette mode.
 PALETTE = (
     ("black", (10, 10, 20)),
@@ -367,3 +407,39 @@ class Flight:
         self.flying = False
         self.direction = -self.direction
         self.wait = self.random.randint(SHORTEST_GAP, LONGEST_GAP)
+
+
+class Santa:
+    """The sleigh and four reindeer, with sprites prepared for both directions."""
+
+    def __init__(self):
+        row, nose = LEADER_NOSE
+        leader = REINDEER[:row] + (nose,) + REINDEER[row + 1 :]
+        self.sleigh = self._facings(SLEIGH)
+        self.reindeer = [
+            [self._facings(body + legs) for legs in LEGS]
+            for body in (REINDEER, REINDEER, REINDEER, leader)
+        ]
+
+    @staticmethod
+    def _facings(sprite):
+        return {1: sprite_runs(sprite), -1: sprite_runs(sprite, mirrored=True)}
+
+    def draw(self, display, pens, x, direction, frame):
+        """Draw the team with its left edge at x, heading right (1) or left (-1)."""
+
+        def left_of(offset, width):
+            return x + (offset if direction > 0 else TEAM_WIDTH - offset - width)
+
+        traces = REINDEER_AT[-1] - 21
+        pen(display, pens, "gold")
+        block(display, left_of(21, traces), TEAM_Y + 10, traces)
+        bob = BOB[frame // 8 % len(BOB)]
+        draw_sprite(
+            display, pens, self.sleigh[direction], left_of(0, len(SLEIGH[0])), TEAM_Y + bob
+        )
+        for index, (offset, poses) in enumerate(zip(REINDEER_AT, self.reindeer)):
+            runs = poses[(frame // 4 + index) % len(LEGS)][direction]
+            bob = BOB[(frame // 8 + index + 1) % len(BOB)]
+            left = left_of(offset, len(REINDEER[0]))
+            draw_sprite(display, pens, runs, left, TEAM_Y + REINDEER_DROP + bob)
