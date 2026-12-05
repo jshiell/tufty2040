@@ -32,6 +32,13 @@ SMOKE_PERIOD = 80
 SMOKE_PUFFS = 4
 SMOKE_RISE = 17
 WINDOWS = ((19, 86), (36, 86))
+FLAKES = 80
+NEAR_FLAKES = 32
+# Flake positions and speeds are integers in sixteenths of a logical pixel.
+SUB = 16
+FAR_FALL = (4, 6)
+NEAR_FALL = (10, 14)
+DRIFT = 3
 LIGHTS = (
     (103, 55), (100, 61), (107, 62), (103, 68), (97, 73), (110, 71), (104, 77), (98, 83),
     (112, 85), (92, 85), (106, 92), (96, 95), (115, 96), (103, 98), (89, 98), (119, 98),
@@ -294,3 +301,31 @@ def draw_landscape(display, pens):
         draw_pine(display, pens, *pine)
     draw_cabin(display, pens)
     draw_main_tree(display, pens)
+
+
+class Snow:
+    """A slow far layer of flakes and a faster near one."""
+
+    def __init__(self, random):
+        self.random = random
+        self.flakes = [
+            self._flake(index < NEAR_FLAKES, random.randint(0, HEIGHT * SUB - 1))
+            for index in range(FLAKES)
+        ]
+
+    def _flake(self, near, y):
+        # [x, y, drift, fall speed, near]
+        speed = self.random.randint(*(NEAR_FALL if near else FAR_FALL))
+        x = self.random.randint(0, WIDTH * SUB - 1)
+        return [x, y, self.random.randint(-DRIFT, DRIFT), speed, near]
+
+    def update(self):
+        for flake in self.flakes:
+            flake[1] += flake[3]
+            if flake[1] >= HEIGHT * SUB:
+                flake[:] = self._flake(flake[4], 0)
+            else:
+                flake[0] = (flake[0] + flake[2]) % (WIDTH * SUB)
+
+    def positions(self):
+        return [(flake[0] // SUB, flake[1] // SUB, flake[4]) for flake in self.flakes]
